@@ -1,6 +1,9 @@
 **A quick note:** I built AetherFS to be decentralized by default (kinda like docker). That is to say, that a single
 agent or command line tool isn't bound to a single upstream hub. Eventually, datasets can be pushed to and pulled from 
-different hubs, similar to how you can push and pull docker images from various targets.
+different hubs, similar to how you can push and pull docker images from various targets. Currently, when pushing or
+pulling datasets, one must specify the `AETHERFS_HOST` environment various to point at the host-port pair of the
+AetherFS hub you're communicating with. Once we implement authentication, supporting host-prefix push and pulls should
+be easy.
 
 # Running an AetherFS Hub
 
