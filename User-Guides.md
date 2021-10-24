@@ -1,7 +1,6 @@
 **A quick note:** I built AetherFS to be decentralized by default (kinda like docker). That is to say, that a single
-agent or command line tool isn't bound to a single upstream hub. The idea is that clients can eventually download from
-multiple different hubs where datasets are stored. Eventually, datasets can be pushed to and pulled from different hubs,
-similar to how you can push and pull docker images from various targets.
+agent or command line tool isn't bound to a single upstream hub. Eventually, datasets can be pushed to and pulled from 
+different hubs, similar to how you can push and pull docker images from various targets.
 
 # Running an AetherFS Hub
 
