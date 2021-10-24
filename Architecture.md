@@ -1,5 +1,3 @@
-# AetherFS Architecture
-
 * [Background](#background)
   * [Motivation](#motivation)
   * [Concepts](#concepts)
@@ -25,8 +23,6 @@
     * [Authorization](#authorization)
     * [Encryption at Rest](#encryption-at-rest)
     * [Encryption in Transit](#encryption-in-transit)
-* [Milestones](#milestones)
-  * [Deliverables](#deliverables)
 
 ## Background
 
@@ -105,9 +101,7 @@ datasets.
 
 ## Implementation
 
-<a href="docs/assets/overview.png">
-<img src="https://aetherfs.tech/assets/overview.png" align="right" width="40%"/>
-</a>
+<a href="htttps://aetherfs.tech/assets/overview.png"><img src="https://aetherfs.tech/assets/overview.png" align="right" width="40%"/></a>
 
 AaetherFS deploys as a simple client-server architecture, with a few caveats.
 
@@ -265,9 +259,7 @@ detail.
 
 ### Data Management
 
-<a href="docs/assets/seen-stored-cached.png">
-<img src="https://aetherfs.tech/assets/seen-stored-cached.png" align="right" width="40%"/>
-</a>
+<a href="https://aetherfs.tech/assets/seen-stored-cached.png"><img src="https://aetherfs.tech/assets/seen-stored-cached.png" align="right" width="40%"/></a>
 
 There isn't a ton of bells and whistles to how data is managed within the AetherFS architecture. We expect the storage
 provider to offer durability guarantees. Caching will play a more important role in the next release and will require
@@ -382,7 +374,7 @@ toward security. To me, that means that we ship security features as we need the
 right out the gate. That being said, while our initial release has no intent on supporting authentication, we're looking
 at including it in our second.
 
-So stay tuned until then... or not. I'm sure you know how these things work... 
+So stay tuned until then... or not. I'm sure you know how these things work...
 
 #### Authentication
 
