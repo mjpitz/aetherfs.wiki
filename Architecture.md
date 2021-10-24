@@ -1,30 +1,4 @@
-* [Background](#background)
-  * [Motivation](#motivation)
-  * [Concepts](#concepts)
-* [Overview](#overview)
-  * [Requirements](#requirements)
-* [Implementation](#implementation)
-  * [Components](#components)
-    * [AetherFS CLI](#aetherfs-cli)
-    * [AetherFS Hub](#aetherfs-hub)
-    * [AetherFS Agent](#aetherfs-agent)
-  * [Interfaces](#interfaces)
-    * [gRPC](#grpc)
-    * [REST](#rest)
-    * [HTTP File Server](#http-file-server)
-    * [FUSE File System](#fuse-file-system)
-    * [Web](#web)
-  * [Data Management](#data-management)
-    * [Packing](#packing)
-    * [Persistence](#persistence)
-    * [Caching](#caching)
-  * [Security & Privacy](#security--privacy)
-    * [Authentication](#authentication)
-    * [Authorization](#authorization)
-    * [Encryption at Rest](#encryption-at-rest)
-    * [Encryption in Transit](#encryption-in-transit)
-
-## Background
+# Background
 
 While working at [Indeed][], many of our systems leveraged a producer-consumer architecture. In this pattern, services
 can load an artifact containing data into memory in order to better service requests. These artifacts could be consumed
@@ -40,14 +14,14 @@ everything in S3. While I have not used Hollow myself, I see the utility it prov
 [Netflix]: https://netflix.com
 [Hollow]: https://github.com/Netflix/hollow
 
-### Motivation
+## Motivation
 
 As I've run more workloads on my Raspberry Pis, I've found myself wanting a different type of file system. Since my pis
 don't have a lot of disk capacity, I want to be able to distribute parts of my total data across the cluster. In 
 addition to that, I want to deduplicate blocks of data that might repeat between versions to help keep the data 
 footprint low.
 
-### Concepts
+## Concepts
 
 **Dataset**
 
@@ -83,12 +57,12 @@ Each block stored in S3 is given a unique, cryptographic signature that represen
 cryptographic hash). Signatures allow clients to check if a block already exists, to download a block, and to upload a 
 block.
 
-## Overview
+# Overview
 
 This document focuses on the design of a highly available, partition-tolerant virtual file system for small to medium
 datasets.
 
-### Requirements
+## Requirements
 
   - Efficiently store and query information in [AWS S3][] (or equivalent).
   - Information should be encrypted in transit and at rest.
@@ -99,7 +73,7 @@ datasets.
 
 [AWS S3]: https://docs.aws.amazon.com/AmazonS3/latest/API/Welcome.html
 
-## Implementation
+# Implementation
 
 <a href="htttps://aetherfs.tech/assets/overview.png"><img src="https://aetherfs.tech/assets/overview.png" align="right" width="40%"/></a>
 
@@ -108,11 +82,11 @@ AaetherFS deploys as a simple client-server architecture, with a few caveats.
 The AetherFS Agent process can cluster into a mesh of nodes, allowing it to share data amongst its peers. This allows
 agents to reduce calls to the database by re-using blocks of data that are likely already within the cluster.
 
-### Components
+## Components
 
 While there are a few moving components to AetherFS, we distribute everything as part of a single binary. 
 
-#### AetherFS CLI
+### AetherFS CLI
 
 ![role: client](https://img.shields.io/badge/role-client-white?style=for-the-badge)
 ![interfaces: command line, fuse](https://img.shields.io/badge/interfaces-command%20line,%20fuse-white?style=for-the-badge)
@@ -146,7 +120,7 @@ COPYRIGHT:
 
 ```
 
-#### AetherFS Hub
+### AetherFS Hub
 
 ![role: server](https://img.shields.io/badge/role-server-white?style=for-the-badge)
 ![interfaces: grpc, file server, rest, web](https://img.shields.io/badge/interfaces-grpc,%20file%20server,%20rest,%20web-white?style=for-the-badge)
@@ -182,7 +156,7 @@ OPTIONS:
 
 ```
 
-#### AetherFS Agent
+### AetherFS Agent
 
 ![role: client, server](https://img.shields.io/badge/role-client,%20server-white?style=for-the-badge)
 ![interfaces: grpc, file server, fuse, rest](https://img.shields.io/badge/interfaces-grpc,%20file%20server,%20fuse,%20rest-white?style=for-the-badge)
@@ -198,14 +172,14 @@ _Not yet implemented._
 $ aetherfs run agent -h
 ```
 
-### Interfaces
+## Interfaces
 
 This project exposes numerous interfaces for interaction. Why? For the most part, everyone has their own preference. In
 this case, a lot of it is offered out of convenience. For example, instead of implementing a `FileAPI`, I implemented a
 [file server](#http-file-server) instead. Beyond the initial HTTP File System, this core set of logic can be reused to
 write the FUSE interface later on.
 
-#### gRPC
+### gRPC
 
 gRPC is the primary form of communication between processes. While it has some sharp edges, supporting communication
 through an HTTP ingress is a requirement for end users to be able to download data. gRPC provides a convenient way to
@@ -224,7 +198,7 @@ The `BlockAPI` gives callers direct access to the block data. You must use the `
 The `BlockAPI` does not provide callers with the ability to list blocks (intentional design decision). An entire block
 can be read at a time, or just part of one.
 
-#### REST
+### REST
 
 AetherFS provides a REST interface via grpc-gateway. It's offered primarily for end users to interact with if no gRPC
 client has been generated or gRPC is unavailable. For example, the web interface is built against the REST interface 
@@ -232,7 +206,7 @@ since gRPC isn't* available in browsers. Because our API contains streaming call
 
 All REST endpoints are under the `/api` prefix.
 
-#### HTTP File Server
+### HTTP File Server
 
 Using [Golang's http.FileServer][], AetherFS was able to provide a quick prototype of a FileSystem implementation. Using
 [HTTP range requests][], callers are able to read segments of large files that may be too large to fit in memory all at
@@ -243,11 +217,11 @@ This currently resides under the `/fs` prefix.
 [Golang's http.FileServer]: https://pkg.go.dev/net/http#FileServer
 [HTTP range requests]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Range_requests
 
-#### FUSE File System
+### FUSE File System
 
 _Not yet implemented._
  
-#### Web
+### Web
 
 A web interface is available under the `/ui` prefix. It allows you to explore datasets, their tags, and even files
 within the dataset from a graphical interface. If you include a `README.md` file in the root of your dataset, we're
@@ -257,7 +231,7 @@ performs between versions.
 In addition to providing a way to explore datasets, it serves a Swagger UI for engineers to explore the API in more 
 detail.
 
-### Data Management
+## Data Management
 
 <a href="https://aetherfs.tech/assets/seen-stored-cached.png"><img src="https://aetherfs.tech/assets/seen-stored-cached.png" align="right" width="40%"/></a>
 
@@ -265,7 +239,7 @@ There isn't a ton of bells and whistles to how data is managed within the Aether
 provider to offer durability guarantees. Caching will play a more important role in the next release and will require
 some detail.
 
-#### Packing 
+### Packing 
 
 When uploading files to AetherFS, we pack all files found in a target directory, zip, or tarball into a single 
 contiguous blob. This large blob is broken into smaller blocks that are ideally sized for your storage layer. For 
@@ -339,7 +313,7 @@ blockOffset = offset % blockSize
 Keep in mind, that blocks can contain many files, and a single file can require many blocks. This is an important detail
 when reconstructing data.
 
-#### Persistence
+### Persistence
 
 AetherFS persists data in an S3 compatible solution. Internally, it uses the MinIO Golang client to communicate with the
 S3 API. We support reading common AWS environment variables, MinIO environment variables, or through command line
@@ -363,11 +337,11 @@ Since we store this information separately, implementing expiration and cleaning
 implement. Some datasets, like Maxmind, have terms of use that say new versions need to be replaced in a timely manner
 and older copies are deleted upon request.
 
-#### Caching
+### Caching
 
 _Not yet implemented._
 
-### Security & Privacy
+## Security & Privacy
 
 This is an initial release. We'll add more on this later. Generally speaking, I like to take a reasonable approach
 toward security. To me, that means that we ship security features as we need them instead of trying to force them in
@@ -376,20 +350,20 @@ at including it in our second.
 
 So stay tuned until then... or not. I'm sure you know how these things work...
 
-#### Authentication
+### Authentication
 
 _Not yet implemented._
 
-#### Authorization
+### Authorization
 
 _Not yet implemented._
 
-#### Encryption at Rest
+### Encryption at Rest
 
 For the most part, AetherFS expects your small blob storage solution to provide this functionality. After an initial 
 search, it seemed like most solutions provide some form of encryption at rest. Later on, we may add end-to-end
 encryption support (assuming interest).
 
-#### Encryption in Transit
+### Encryption in Transit
 
 Where possible, our systems leverage TLS certificates to encrypt communication between processes.
