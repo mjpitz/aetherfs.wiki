@@ -6,19 +6,22 @@ by a single service or shared across many services. Eventually, this developed i
 resilient artifact distribution).
 
 Sometime after Indeed developed RAD internally, we saw a similar system open sourced from [Netflix][] called [Hollow][].
-Hollow is a Java library used to distribute in-memory datasets. Unlike RAD's file-system based approach, Hollow stored 
+Hollow is a Java library used to distribute in-memory datasets. Unlike RAD's file-system based approach, Hollow stored
 everything in S3. While I have not used Hollow myself, I see the utility it provides to the Java ecosystem.
 
 [Indeed]: https://www.indeed.com
+
 [RAD]: https://www.youtube.com/watch?v=lDXdf5q8Yw8
+
 [Netflix]: https://netflix.com
+
 [Hollow]: https://github.com/Netflix/hollow
 
 ## Motivation
 
 As I've run more workloads on my Raspberry Pis, I've found myself wanting a different type of file system. Since my pis
-don't have a lot of disk capacity, I want to be able to distribute parts of my total data across the cluster. In 
-addition to that, I want to deduplicate blocks of data that might repeat between versions to help keep the data 
+don't have a lot of disk capacity, I want to be able to distribute parts of my total data across the cluster. In
+addition to that, I want to deduplicate blocks of data that might repeat between versions to help keep the data
 footprint low.
 
 ## Concepts
@@ -40,6 +43,7 @@ Using a floating pointer allows consumers to stay up to date on the latest versi
 redeploy.
 
 [semantic]: https://semver.org/
+
 [calendar]: https://calver.org/
 
 **Blocks**
@@ -53,8 +57,8 @@ from your peers instead of making a call to your underlying storage tier.
 
 **Signature**
 
-Each block stored in S3 is given a unique, cryptographic signature that represents the contents of the block (i.e. a 
-cryptographic hash). Signatures allow clients to check if a block already exists, to download a block, and to upload a 
+Each block stored in S3 is given a unique, cryptographic signature that represents the contents of the block (i.e. a
+cryptographic hash). Signatures allow clients to check if a block already exists, to download a block, and to upload a
 block.
 
 # Overview
@@ -64,12 +68,12 @@ datasets.
 
 ## Requirements
 
-  - Efficiently store and query information in [AWS S3][] (or equivalent).
-  - Information should be encrypted in transit and at rest.
-  - Authenticate clients (users and services) using common schemes (OIDC, Basic).
-  - Enforce access controls around datasets.
-  - Provide numerous interfaces to manage and access information in the system.
-  - Built in developer tools to help producers understand the performance of their datasets.
+- Efficiently store and query information in [AWS S3][] (or equivalent).
+- Information should be encrypted in transit and at rest.
+- Authenticate clients (users and services) using common schemes (OIDC, Basic).
+- Enforce access controls around datasets.
+- Provide numerous interfaces to manage and access information in the system.
+- Built in developer tools to help producers understand the performance of their datasets.
 
 [AWS S3]: https://docs.aws.amazon.com/AmazonS3/latest/API/Welcome.html
 
@@ -84,7 +88,7 @@ agents to reduce calls to the database by re-using blocks of data that are likel
 
 ## Components
 
-While there are a few moving components to AetherFS, we distribute everything as part of a single binary. 
+While there are a few moving components to AetherFS, we distribute everything as part of a single binary.
 
 ### AetherFS CLI
 
@@ -92,7 +96,7 @@ While there are a few moving components to AetherFS, we distribute everything as
 ![interfaces: command line, fuse](https://img.shields.io/badge/interfaces-command%20line,%20fuse-white?style=for-the-badge)
 
 The command line interface (CLI) is the primary mechanism for interacting with datasets stored in AetherFS. Operators
-use it to run the various infrastructure components and engineers use it to download datasets on demand. It can even be 
+use it to run the various infrastructure components and engineers use it to download datasets on demand. It can even be
 run as an init container to initialize a file system for a Kubernetes Pod.
 
 ```
@@ -183,12 +187,12 @@ write the FUSE interface later on.
 
 gRPC is the primary form of communication between processes. While it has some sharp edges, supporting communication
 through an HTTP ingress is a requirement for end users to be able to download data. gRPC provides a convenient way to
-write stream based APIs which are critical to large datasets. AetherFS uses gRPC to communicate between components.  
+write stream based APIs which are critical to large datasets. AetherFS uses gRPC to communicate between components.
 
 **DatasetAPI**
 
 The `DatasetAPI` allows callers to interact with various datasets stored within AetherFS. Dataset manifests contain a
-complete list of files within the dataset, their sizes, and last modified timestamps. The manifests also contain a list 
+complete list of files within the dataset, their sizes, and last modified timestamps. The manifests also contain a list
 of blocks that are required to construct the dataset. Using these components, clients can piece together the underlying
 files.
 
@@ -201,7 +205,7 @@ can be read at a time, or just part of one.
 ### REST
 
 AetherFS provides a REST interface via grpc-gateway. It's offered primarily for end users to interact with if no gRPC
-client has been generated or gRPC is unavailable. For example, the web interface is built against the REST interface 
+client has been generated or gRPC is unavailable. For example, the web interface is built against the REST interface
 since gRPC isn't* available in browsers. Because our API contains streaming calls, support over REST is difficult to do.
 
 All REST endpoints are under the `/api` prefix.
@@ -215,20 +219,21 @@ once. Agents can still make use of caching to keep the data local to the process
 This currently resides under the `/fs` prefix.
 
 [Golang's http.FileServer]: https://pkg.go.dev/net/http#FileServer
+
 [HTTP range requests]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Range_requests
 
 ### FUSE File System
 
 _Not yet implemented._
- 
+
 ### Web
 
 A web interface is available under the `/ui` prefix. It allows you to explore datasets, their tags, and even files
-within the dataset from a graphical interface. If you include a `README.md` file in the root of your dataset, we're
-able to render inline in the browser. Eventually, it will even be able to provide insight into how well your dataset 
-performs between versions.
+within the dataset from a graphical interface. If you include a `README.md` file in the root of your dataset, we're able
+to render inline in the browser. Eventually, it will even be able to provide insight into how well your dataset performs
+between versions.
 
-In addition to providing a way to explore datasets, it serves a Swagger UI for engineers to explore the API in more 
+In addition to providing a way to explore datasets, it serves a Swagger UI for engineers to explore the API in more
 detail.
 
 ## Data Management
@@ -239,15 +244,15 @@ There isn't a ton of bells and whistles to how data is managed within the Aether
 provider to offer durability guarantees. Caching will play a more important role in the next release and will require
 some detail.
 
-### Packing 
+### Packing
 
-When uploading files to AetherFS, we pack all files found in a target directory, zip, or tarball into a single 
-contiguous blob. This large blob is broken into smaller blocks that are ideally sized for your storage layer. For 
+When uploading files to AetherFS, we pack all files found in a target directory, zip, or tarball into a single
+contiguous blob. This large blob is broken into smaller blocks that are ideally sized for your storage layer. For
 example, Amazon Athena documentation suggests using S3 objects between 256MiB and 1GiB to optimize network bandwidth.
 <!-- needs citation -->
 
-Each dataset can choose their own block size, ideally striving to get the most reuse between versions. While producers 
-have control over the size of the blocks that are stored in AetherFS, they do not control the size of the cacheable 
+Each dataset can choose their own block size, ideally striving to get the most reuse between versions. While producers
+have control over the size of the blocks that are stored in AetherFS, they do not control the size of the cacheable
 parts. This allows consumers of datasets to tune their usage based by adding more memory, disk, or peers where they need
 to. To help explain this a little more, let us consider the following example manifest.
 
@@ -286,9 +291,9 @@ to. To help explain this a little more, let us consider the following example ma
 ```
 
 This manifest is based on [BitTorrent][] and the modifications Indeed need to make to support RAD. While not immediately
-obvious, it contains all the information needed to reconstruct the original file system AetherFS took a snapshot of.
-For example, the snippet of pseudocode below can be used to identify which blocks need to be read in order to
-reconstruct a specific file. 
+obvious, it contains all the information needed to reconstruct the original file system AetherFS took a snapshot of. For
+example, the snippet of pseudocode below can be used to identify which blocks need to be read in order to reconstruct a
+specific file.
 
 [BitTorrent]: https://en.wikipedia.org/wiki/BitTorrent
 
@@ -333,7 +338,7 @@ datasets/test/v21.10
 datasets/test/latest
 ```
 
-Since we store this information separately, implementing expiration and cleaning up older blocks is relatively easy to 
+Since we store this information separately, implementing expiration and cleaning up older blocks is relatively easy to
 implement. Some datasets, like Maxmind, have terms of use that say new versions need to be replaced in a timely manner
 and older copies are deleted upon request.
 
@@ -360,7 +365,7 @@ _Not yet implemented._
 
 ### Encryption at Rest
 
-For the most part, AetherFS expects your small blob storage solution to provide this functionality. After an initial 
+For the most part, AetherFS expects your small blob storage solution to provide this functionality. After an initial
 search, it seemed like most solutions provide some form of encryption at rest. Later on, we may add end-to-end
 encryption support (assuming interest).
 
