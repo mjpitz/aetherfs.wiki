@@ -79,12 +79,11 @@ datasets.
 
 # Implementation
 
-<a href="htttps://aetherfs.tech/assets/overview.png"><img src="https://aetherfs.tech/assets/overview.png" align="right" width="40%"/></a>
+AetherFS is implemented to allow for a variety of deployments. This attempts to meet workloads where they are today. Out
+of the box, AetherFS provides a replicated hub, but it can run as a DaemonSet, sidecar, or init-container depending on
+the needs of an application.
 
-AaetherFS deploys as a simple client-server architecture, with a few caveats.
-
-The AetherFS Agent process can cluster into a mesh of nodes, allowing it to share data amongst its peers. This allows
-agents to reduce calls to the database by re-using blocks of data that are likely already within the cluster.
+AetherFS does not make any guarantees around the consistency of data as this is dependent on the underlying S3 store.
 
 ## Components
 
@@ -93,7 +92,7 @@ While there are a few moving components to AetherFS, we distribute everything as
 ### AetherFS CLI
 
 ![role: client](https://img.shields.io/badge/role-client-white?style=for-the-badge)
-![interfaces: command line, fuse](https://img.shields.io/badge/interfaces-command%20line,%20fuse-white?style=for-the-badge)
+![interfaces: command line](https://img.shields.io/badge/interfaces-command%20line,%20fuse-white?style=for-the-badge)
 
 The command line interface (CLI) is the primary mechanism for interacting with datasets stored in AetherFS. Operators
 use it to run the various infrastructure components and engineers use it to download datasets on demand. It can even be
@@ -109,9 +108,10 @@ USAGE:
    aetherfs [options] <command>
 
 COMMANDS:
+   auth     Manage authentication to AetherFS servers
    pull     Pulls a dataset from AetherFS
    push     Pushes a dataset into AetherFS
-   run      Run the various AetherFS processes
+   run      Runs the AetherFS process
    version  Print the binary version information
 
 GLOBAL OPTIONS:
@@ -127,61 +127,75 @@ COPYRIGHT:
 ### AetherFS Hub
 
 ![role: server](https://img.shields.io/badge/role-server-white?style=for-the-badge)
-![interfaces: grpc, file server, rest, web](https://img.shields.io/badge/interfaces-grpc,%20file%20server,%20rest,%20web-white?style=for-the-badge)
+![interfaces: http, nfs](https://img.shields.io/badge/interfaces-http,%20nfs-white?style=for-the-badge)
 
-AetherFS hubs host datasets for download. They're horizontally scalable making it easy to scale up when additional CPU
-or memory is needed. Hubs are responsible for managing the underlying storage tier (S3) and verifying authenticated
-clients have access to datasets. AetherFS itself does not implement an identity provider, but will eventually work with
-[dex](https://dexidp.io) or other OIDC providers.
+An AetherFS hub is a replicated deployment of AetherFS instances. In addition to providing the core APIs, hubs typically 
+have the web interface enabled, allowing users to interact with contents of datasets in a browser. They're horizontally
+scalable and can be auto-scaled based on CPU utilization. Memory can be tuned to allow more data to be cached at the
+edge, reducing round trips to the underlying S3 store.
 
 ```
-$ aetherfs run hub -h
-
+$ aetherfs run --web_enable -h
 NAME:
-   aetherfs run hub - Runs the AetherFS Hub process
+   aetherfs run - Runs the AetherFS process
 
 USAGE:
-   aetherfs run hub [options]
+   aetherfs run command [command options] [arguments...]
 
-DESCRIPTION:
-   The aetherfs-hub process is responsible for collecting and hosting datasets.
+COMMANDS:
 
 OPTIONS:
+   --config_file value                        specify the location of a file containing the run configuration [$CONFIG_FILE]
    --port value                               which port the HTTP server should be bound to (default: 8080) [$PORT]
+   --tls_enable                               whether or not TLS should be enabled (default: false) [$TLS_ENABLE]
    --tls_cert_path value                      where to locate certificates for communication [$TLS_CERT_PATH]
+   --tls_ca_file value                        override the ca file name (default: "ca.crt") [$TLS_CA_FILE]
+   --tls_cert_file value                      override the cert file name (default: "tls.crt") [$TLS_CERT_FILE]
+   --tls_key_file value                       override the key file name (default: "tls.key") [$TLS_KEY_FILE]
+   --tls_reload_interval value                how often to reload the config (default: 5m0s) [$TLS_RELOAD_INTERVAL]
+   --nfs_enable                               enable NFS support (default: false) [$NFS_ENABLE]
+   --nfs_port value                           which port the NFS server should be bound to (default: 2049) [$NFS_PORT]
+   --agent_enable                             enable the agent API (default: false) [$AGENT_ENABLE]
+   --agent_shutdown_enable                    enables the agent API to initiate a shutdown (default: false) [$AGENT_SHUTDOWN_ENABLE]
    --storage_driver value                     configure how information is stored (default: "s3") [$STORAGE_DRIVER]
    --storage_s3_endpoint value                location of s3 endpoint (default: "s3.amazonaws.com") [$STORAGE_S3_ENDPOINT]
+   --storage_s3_tls_enable                    whether or not TLS should be enabled (default: false) [$STORAGE_S3_TLS_ENABLE]
    --storage_s3_tls_cert_path value           where to locate certificates for communication [$STORAGE_S3_TLS_CERT_PATH]
+   --storage_s3_tls_ca_file value             override the ca file name (default: "ca.crt") [$STORAGE_S3_TLS_CA_FILE]
+   --storage_s3_tls_cert_file value           override the cert file name (default: "tls.crt") [$STORAGE_S3_TLS_CERT_FILE]
+   --storage_s3_tls_key_file value            override the key file name (default: "tls.key") [$STORAGE_S3_TLS_KEY_FILE]
+   --storage_s3_tls_reload_interval value     how often to reload the config (default: 5m0s) [$STORAGE_S3_TLS_RELOAD_INTERVAL]
    --storage_s3_access_key_id value           the access key id used to identify the client [$STORAGE_S3_ACCESS_KEY_ID]
    --storage_s3_secret_access_key value       the secret access key used to authenticate the client [$STORAGE_S3_SECRET_ACCESS_KEY]
    --storage_s3_region value                  the region where the bucket exists [$STORAGE_S3_REGION]
    --storage_s3_bucket value                  the name of the bucket to use [$STORAGE_S3_BUCKET]
+   --web_enable                               enable the web ui (default: false) [$WEB_ENABLE]
    --help, -h                                 show help (default: false)
-
 ```
 
 ### AetherFS Agent
 
 ![role: client, server](https://img.shields.io/badge/role-client,%20server-white?style=for-the-badge)
-![interfaces: grpc, file server, fuse, rest](https://img.shields.io/badge/interfaces-grpc,%20file%20server,%20fuse,%20rest-white?style=for-the-badge)
+![interfaces: fs, http, nfs](https://img.shields.io/badge/interfaces-fs,%20http,%20nfs-white?style=for-the-badge)
 
-AetherFS agents support a variety of use cases. At the end of the day, it's goal is to serve information from AetherFS
-as quickly as possible through a variety of mechanisms. In addition to the File Server and FUSE interfaces, it can
-manage a local file system. This allows applications to interact with files on disk just as if they were packaged
-locally.
-
-_Not yet implemented._
+AetherFS can be run in an `agent` mode. This exposes additional APIs for managing datasets on the local file system. In
+this mode, AetherFS acts like the CLI (leveraging things like local keyrings for `auth`) while also providing the common
+core APIs.
 
 ```
-$ aetherfs run agent -h
+$ aetherfs run --agent_enable [--agent_shutdown_enable]
 ```
 
 ## Interfaces
 
-This project exposes numerous interfaces for interaction. Why? For the most part, everyone has their own preference. In
-this case, a lot of it is offered out of convenience. For example, instead of implementing a `FileAPI`, I implemented a
-[file server](#http-file-server) instead. Beyond the initial HTTP File System, this core set of logic can be reused to
-write the FUSE interface later on.
+This project exposes a number of interfaces over up to two ports.
+
+* `8080` - HTTP Protocol - provides `grpc`, `http`, `rest`, `ui`, `webdav`
+* `2049` - NFS Protocol - provides `nfs` (optional)
+
+Why so many interfaces? Most of these were added over time to support different use cases. For example, WebDAV was added
+for easy server mounts in OSX. NFS was added to support more native mounts at the *nix layer which is needed for the
+small computers this will be running on (raspberry pis).
 
 ### gRPC
 
@@ -218,13 +232,33 @@ once. Agents can still make use of caching to keep the data local to the process
 
 This currently resides under the `/fs` prefix.
 
+Alternatively, you can mount the `/webdav` endpoint. WebDAV extends HTTP to support various file system operations. OSX
+can easily connect to WebDAV servers using Finder. For native file system mounts, use the NFS interface.
+
 [Golang's http.FileServer]: https://pkg.go.dev/net/http#FileServer
 
 [HTTP range requests]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Range_requests
 
-### FUSE File System
+### NFS
 
-_Not yet implemented._
+Instead of implementing a FUSE file system, I wound up implementing an NFS server interface. After spending some time 
+fighting FUSE on OSX, I found implementing an NFS server to be much easier. An added benefit to this interface is that
+it reduces requirements on the clients. Many systems (such as Kubernetes) support NFS mounts out of box, making it easy
+to integrate AetherFS as a read only file system.
+
+```shell
+mkdir [mountpoint]
+
+# on OSX
+mount -o port=2049,mountport=2049 -t nfs localhost:/mount [mountpoint]
+
+# on Linux
+mount -o port=2049,mountport=2049,nfsvers=3,noacl,tcp -t nfs localhost:/mount [mountpoint]
+```
+
+Fo an example on how to mount AetherFS using a Kubernetes Persistent Volume, see the [aetherfs-datasets][] chart.
+
+[aetherfs-datasets]: https://github.com/mjpitz/aetherfs/tree/main/deploy/charts/aetherfs-datasets
 
 ### Web
 
