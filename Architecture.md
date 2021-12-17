@@ -92,7 +92,7 @@ While there are a few moving components to AetherFS, we distribute everything as
 ### AetherFS CLI
 
 ![role: client](https://img.shields.io/badge/role-client-white?style=for-the-badge)
-![interfaces: command line](https://img.shields.io/badge/interfaces-command%20line,%20fuse-white?style=for-the-badge)
+![interfaces: command line, fs](https://img.shields.io/badge/interfaces-command%20line,%20fs-white?style=for-the-badge)
 
 The command line interface (CLI) is the primary mechanism for interacting with datasets stored in AetherFS. Operators
 use it to run the various infrastructure components and engineers use it to download datasets on demand. It can even be
