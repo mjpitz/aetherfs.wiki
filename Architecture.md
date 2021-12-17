@@ -256,9 +256,9 @@ mount -o port=2049,mountport=2049 -t nfs localhost:/mount [mountpoint]
 mount -o port=2049,mountport=2049,nfsvers=3,noacl,tcp -t nfs localhost:/mount [mountpoint]
 ```
 
-Fo an example on how to mount AetherFS using a Kubernetes Persistent Volume, see the [aetherfs-datasets][] chart.
+For an example on how to mount AetherFS using a Kubernetes Persistent Volume, see the [aetherfs-datasets][] chart.
 
-[aetherfs-datasets]: https://github.com/mjpitz/aetherfs/tree/main/deploy/charts/aetherfs-datasets
+[aetherfs-datasets]: https://github.com/mjpitz/aetherfs/tree/main/deploy/helm/aetherfs-datasets
 
 ### Web
 
